@@ -1,0 +1,38 @@
+services:
+  backend:
+    build: ./backend
+    container_name: em_backend
+    restart: unless-stopped
+    expose:
+      - "8080"
+    networks:
+      - internal_network
+    environment:
+      - APP_PORT=8080
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: em_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - internal_network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+
+networks:
+  internal_network:
+    driver: bridge
