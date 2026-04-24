@@ -3,36 +3,38 @@ services:
     build: ./backend
     container_name: em_backend
     restart: unless-stopped
-    expose:
-      - "8080"
-    networks:
-      - internal_network
     environment:
-      - APP_PORT=8080
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
+      - APP_PORT=${BACKEND_INTERNAL_PORT}
+    networks:
+      - app_network
+    # Ограничение ресурсов
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'     # Не более 50% одного ядра CPU
+          memory: 128M     # Не более 128 МБ оперативной памяти
+        reservations:
+          memory: 64M      # Гарантированное резервирование памяти
 
   nginx:
     image: nginx:1.25-alpine
     container_name: em_nginx
     restart: unless-stopped
     ports:
-      - "80:80"
+      - "${EXTERNAL_HTTP_PORT}:80"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
       backend:
         condition: service_healthy
     networks:
-      - internal_network
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
+      - app_network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 64M
 
 networks:
-  internal_network:
+  app_network:
     driver: bridge

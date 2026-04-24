@@ -1,5 +1,6 @@
-from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 import os
+import sys
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 class SimpleHandler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -13,8 +14,17 @@ class SimpleHandler(BaseHTTPRequestHandler):
             self.end_headers()
 
 if __name__ == '__main__':
-    # Порт берем из окружения или дефолт 8080
-    port = int(os.getenv('APP_PORT', 8080))
-    server = ThreadingHTTPServer(('0.0.0.0', port), SimpleHandler)
-    print(f"Starting backend on port {port}...")
-    server.serve_forever()
+    port_env = os.getenv('APP_PORT')
+    
+    if port_env is None:
+        print("ERROR: Environment variable 'APP_PORT' is not set.", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        port = int(port_env)
+        server = ThreadingHTTPServer(('0.0.0.0', port), SimpleHandler)
+        print(f"STRICT MODE: Backend started on port {port}")
+        server.serve_forever()
+    except ValueError:
+        print(f"ERROR: 'APP_PORT' ('{port_env}') is not a valid integer.", file=sys.stderr)
+        sys.exit(1)
